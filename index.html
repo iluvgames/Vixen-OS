@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vixen OS</title>
+<style>
+/* === GLOBAL STYLES === */
+html, body {
+  margin:0; padding:0; height:100%; font-family:'Segoe UI',sans-serif;
+  background: url('https://512pixels.net/downloads/macos-wallpapers-6k/26-Tahoe-Dark-6K.png') no-repeat center/cover;
+  overflow:hidden; color:white;
+}
+.window {
+  position:absolute; background:rgba(30,30,30,0.95); border-radius:8px;
+  box-shadow:0 8px 20px rgba(0,0,0,.7); display:none; flex-direction:column; overflow:hidden;
+}
+.window.show { display:flex; animation:openWindow .3s ease forwards; }
+@keyframes openWindow { from {transform:scale(.8);opacity:0;} to{transform:scale(1);opacity:1;} }
+.window-buttons { display:flex; justify-content:flex-end; background:rgba(50,50,50,.9); padding:4px; }
+.close-btn,.min-btn { width:22px; height:22px; margin-left:6px; text-align:center;
+  line-height:22px; cursor:pointer; border-radius:4px; }
+.close-btn:hover{background:#ff5555;} .min-btn:hover{background:#888;}
+h2 { margin:10px; font-size:18px; }
+h3 { margin:0; font-size:16px; }
+
+/* === TASKBAR === */
+#taskbar {
+  position:fixed; bottom:0; width:100%; height:50px; background:rgba(20,20,20,0.85);
+  display:flex; align-items:center; padding:0 10px; gap:10px; 
+}
+.task-icon { width:40px; height:40px; cursor:pointer; transition:transform .2s; font-size:22px; display:flex; justify-content:center; align-items:center; }
+.task-icon:hover { transform:scale(1.1); }
+
+/* Right side system indicators */
+#wifi { display:flex; align-items:center; gap:2px; margin-left:10px; }
+.wifi-bar { display:inline-block; margin-right:1px; border-radius:1px; background:#ccc; transition: background .3s; }
+#battery, #clock { margin-left:10px; }
+
+/* === GAMES WINDOW === */
+#game-controls { display:flex; justify-content:space-between; padding:0 10px; margin-bottom:5px; }
+#game-controls input, #game-controls select { padding:4px 6px; border-radius:4px; border:none; }
+#game-gallery { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:10px; overflow-y:auto; height:230px; }
+.game-card { width:90px; text-align:center; cursor:pointer; transition:transform .2s; }
+.game-card img { width:90px; height:60px; object-fit:cover; border-radius:6px; }
+.game-card p { font-size:12px; margin-top:4px; }
+.game-card:hover { transform:scale(1.1); }
+
+/* === GAME PLAY WINDOW === */
+#game-iframe { flex:1; background:#000; display:flex; justify-content:center; align-items:center; }
+
+/* === SETTINGS BACKGROUNDS === */
+#bg-options img { width:140px; height:80px; cursor:pointer; border-radius:6px; border:2px solid #fff; transition:border .2s; }
+#bg-options img:hover { border-color:#0af; }
+</style>
+</head>
+<body>
+
+<!-- === TASKBAR === -->
+<div id="taskbar">
+  <div class="task-icon" onclick="toggleWindow('games')">🎮</div>
+  <div class="task-icon" onclick="toggleWindow('explorer')">📁</div>
+  <div class="task-icon" onclick="toggleWindow('browser')">🌐</div>
+  <div class="task-icon" onclick="toggleWindow('settings')">⚙️</div>
+  <div class="task-icon" onclick="toggleWindow('chat')">💬</div>
+  <div style="flex-grow:1;"></div>
+  <div id="wifi">
+    <div class="wifi-bar" style="width:4px;height:8px;"></div>
+    <div class="wifi-bar" style="width:4px;height:12px;"></div>
+    <div class="wifi-bar" style="width:4px;height:16px;"></div>
+  </div>
+  <div id="battery">🔋 --%</div>
+  <div id="clock">--:--</div>
+</div>
+
+<!-- === GAMES LIBRARY WINDOW === -->
+<div class="window" id="games" style="top:80px; left:100px; width:800px; height:600px;">
+  <div class="window-buttons">
+    <div class="min-btn" onclick="minimizeWindow('games')">─</div>
+    <div class="close-btn" onclick="closeWindow('games')">×</div>
+  </div>
+  <h2>Games Library</h2>
+  <div id="game-controls">
+    <input type="text" id="search-game" placeholder="Search games...">
+    <select id="filter-category">
+      <option value="">All Categories</option>
+      <option value="Action">Action</option>
+      <option value="Puzzle">Puzzle</option>
+      <option value="Sports">Sports</option>
+      <option value="Arcade">Arcade</option>
+      <option value="Racing">Racing</option>
+      <option value="Strategy">Strategy</option>
+      <option value="Adventure">Adventure</option>
+      <option value="Survival">Survival</option>
+    </select>
+  </div>
+  <div id="game-gallery">
+    <!-- Example game card -->
+    <div class="game-card" data-category="Action" data-name="Fruit Slicings" 
+         onclick="loadGameEmbed('https://www.embedfreegames.com/embed/fruitslicings','Fruit Slicings')">
+      <img src="https://embedfreegames.com/images/fruitslicings.jpg">
+      <p>Fruit Slicings</p>
+    </div>
+    <!-- Repeat up to 50+ games here -->
+  </div>
+</div>
+
+<!-- === GAME PLAY WINDOW === -->
+<div class="window" id="game-play" style="top:150px; left:150px; width:800px; height:600px;">
+  <div class="window-buttons">
+    <div class="min-btn" onclick="minimizeWindow('game-play')">─</div>
+    <div class="close-btn" onclick="closeWindow('game-play')">×</div>
+  </div>
+  <h2 id="game-title">Game Title</h2>
+  <div id="game-iframe">
+    <p style="color:#ccc;">Select a game to play.</p>
+  </div>
+</div>
+
+<!-- === SETTINGS WINDOW === -->
+<div class="window" id="settings" style="top:100px; left:120px; width:500px; height:400px;">
+  <div class="window-buttons">
+    <div class="min-btn" onclick="minimizeWindow('settings')">─</div>
+    <div class="close-btn" onclick="closeWindow('settings')">×</div>
+  </div>
+  <h2>Settings</h2>
+  <div style="margin-top:20px; padding:10px;">
+    <h3>Choose Desktop Background</h3>
+    <div id="bg-options" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
+      <!-- Backgrounds 1-10 -->
+      <img src="https://512pixels.net/downloads/macos-wallpapers-6k/26-Tahoe-Dark-6K.png" onclick="changeBackground(this.src)">
+      <img src="https://512pixels.net/downloads/macos-wallpapers-6k/12-Light.jpg" onclick="changeBackground(this.src)">
+      <img src="https://512pixels.net/downloads/macos-wallpapers/10-6.png" onclick="changeBackground(this.src)">
+      <img src="https://512pixels.net/downloads/macos-wallpapers/10-13.jpg" onclick="changeBackground(this.src)">
+      <img src="https://512pixels.net/downloads/macos-wallpapers-6k/13-Ventura-Dark.jpg" onclick="changeBackground(this.src)">
+      <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2pvZnJvcWJtem90N2J1dnhvMGVldTJ3d3FjZGwzc2w2bXF3ZjFiMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/EyiufcIwTdF35pNIFS/giphy.gif" onclick="changeBackground(this.src)">
+      <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2pvZnJvcWJtem90N2J1dnhvMGVldTJ3d3FjZGwzc2w2bXF3ZjFiMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/2bICILGf7ps51ZYJ6l/giphy.gif" onclick="changeBackground(this.src)">
+      <img src="https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2pvZnJvcWJtem90N2J1dnhvMGVldTJ3d3FjZGwzc2w2bXF3ZjFiMSZlcD12MV9naWZzX3NlYXJjaCZjdD1n/cCCWygFWkpChuiPlWi/giphy.gif" onclick="changeBackground(this.src)">
+      <img src="https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3YnA3NDFteGtwY2g4cHo5dWhuMTI4cjZlNGtybjJjZDRudm5wNzMyaiZlcD12MV9naWZzX3NlYXJjaCZjdD1n/4L2iGQ26ppzt7LT25o/giphy.gif" onclick="changeBackground(this.src)">
+      <img src="https://media.giphy.com/media/v1.Y2lkPWVjZjA1ZTQ3amJheWk4eWswanhxMG92cDllZ3dnNzh2cGNndGlwN2F4bmFodHN1OCZlcD12MV9naWZzX3NlYXJjaCZjdD1n/1CrHkXdEOagOU5vsSb/giphy.gif" onclick="changeBackground(this.src)">
+    </div>
+  </div>
+</div>
+
+<!-- === OTHER WINDOWS === -->
+<div class="window" id="explorer" style="top:120px; left:150px; width:500px; height:400px;">
+  <div class="window-buttons"><div class="min-btn" onclick="minimizeWindow('explorer')">─</div><div class="close-btn" onclick="closeWindow('explorer')">×</div></div>
+  <h2>File Explorer</h2><p style="padding:10px;">Your files will appear here.</p>
+</div>
+
+<div class="window" id="browser" style="top:120px; left:160px; width:600px; height:400px;">
+  <div class="window-buttons"><div class="min-btn" onclick="minimizeWindow('browser')">─</div><div class="close-btn" onclick="closeWindow('browser')">×</div></div>
+  <h2>Web Browser</h2><p style="padding:10px;">Browser content goes here.</p>
+</div>
+
+<div class="window" id="chat" style="top:120px; left:170px; width:400px; height:400px;">
+  <div class="window-buttons"><div class="min-btn" onclick="minimizeWindow('chat')">─</div><div class="close-btn" onclick="closeWindow('chat')">×</div></div>
+  <h2>Global Chat</h2><p style="padding:10px;">Chat functionality will appear here.</p>
+</div>
+
+<script>
+/* === WINDOW CONTROLS === */
+function toggleWindow(id){document.getElementById(id).classList.toggle('show');}
+function closeWindow(id){document.getElementById(id).classList.remove('show');}
+function minimizeWindow(id){document.getElementById(id).classList.remove('show');}
+
+/* === GAMES EMBED IN SEPARATE WINDOW === */
+function loadGameEmbed(url, name){
+  const gameWindow = document.getElementById('game-play');
+  const title = document.getElementById('game-title');
+  const iframeContainer = document.getElementById('game-iframe');
+  
+  title.textContent = name;
+  iframeContainer.innerHTML = `<iframe src="${url}" style="width:100%;height:100%;border:none;"></iframe>`;
+  
+  gameWindow.classList.add('show'); // Open the game window
+}
+
+/* === SEARCH & FILTER === */
+const searchInput = document.getElementById('search-game');
+const filterSelect = document.getElementById('filter-category');
+const gameCards = document.querySelectorAll('.game-card');
+function filterGames(){
+  const search = searchInput.value.toLowerCase();
+  const category = filterSelect.value;
+  gameCards.forEach(card=>{
+    const name = card.getAttribute('data-name').toLowerCase();
+    const cat = card.getAttribute('data-category');
+    card.style.display = (name.includes(search) && (category=="" || category==cat)) ? "block":"none";
+  });
+}
+searchInput.addEventListener('input', filterGames);
+filterSelect.addEventListener('change', filterGames);
+
+/* === BACKGROUND SELECTION === */
+function changeBackground(src){
+  document.body.style.background = `url('${src}') no-repeat center/cover`;
+  localStorage.setItem('vixen-bg', src);
+}
+window.addEventListener('load', () => {
+  const savedBg = localStorage.getItem('vixen-bg');
+  if(savedBg){ document.body.style.background = `url('${savedBg}') no-repeat center/cover`; }
+});
+
+/* === CLOCK === */
+function updateClock(){
+  const now=new Date(); const h=now.getHours().toString().padStart(2,'0');
+  const m=now.getMinutes().toString().padStart(2,'0');
+  document.getElementById('clock').textContent=`${h}:${m}`;
+}
+setInterval(updateClock,1000);
+updateClock();
+
+/* === BATTERY === */
+if(navigator.getBattery){
+  navigator.getBattery().then(battery=>{
+    function updateBattery(){
+      const level=Math.round(battery.level*100);
+      document.getElementById('battery').textContent=`🔋 ${level}%`;
+    }
+    battery.addEventListener('levelchange',updateBattery);
+    battery.addEventListener('chargingchange',updateBattery);
+    updateBattery();
+  });
+}else{ document.getElementById('battery').textContent='🔋 N/A'; }
+
+/* === WIFI SIGNAL SIMULATION === */
+function updateWiFi(){
+  const strength=Math.floor(Math.random()*3)+1;
+  const bars=document.querySelectorAll('.wifi-bar');
+  bars.forEach((bar,i)=>{ bar.style.background=(i<strength)?'#0f0':'#555'; });
+}
+setInterval(updateWiFi,5000);
+updateWiFi();
+</script>
+
+</body>
+</html>
